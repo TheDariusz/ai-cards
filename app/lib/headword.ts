@@ -42,6 +42,22 @@ function sharedPrefixLength(a: string, b: string): number {
   return i
 }
 
+// A Polish verb with a short stem can still fall below STEM: "obsługiwać" →
+// "obsłuży" shares only "obsłu", because the stem's last consonant alternates
+// (g→ż, like z→ż in "przekazać" → "przekaże"). So for an infinitive headword,
+// sharing all but the last letter of its stem is enough — "przekonał" shares
+// "przek" with "przekazać" too, yet that is 2 short of the stem "przekaz".
+// The stem itself must still be STEM letters long: on a shorter one the
+// leeway leaves 4 letters, and "przyjaciel" would pass for "przyjąć".
+const VERB_ENDING = /(owywać|iwać|ywać|ować|ać|ić|yć|eć|ąć|uć)$/
+
+function sharesShortVerbStem(head: string, shared: number): boolean {
+  const ending = head.match(VERB_ENDING)
+  if (!ending) return false
+  const stem = head.length - ending[0].length
+  return stem >= STEM && shared >= stem - 1
+}
+
 // One normalized sentence token vs one normalized headword token.
 // Exact first — similar() deliberately returns false for identical words.
 export function tokenMatchesHeadword(word: string, head: string): boolean {
@@ -52,7 +68,8 @@ export function tokenMatchesHeadword(word: string, head: string): boolean {
     (word.startsWith(head) || head.startsWith(word))
   )
     return true
-  if (sharedPrefixLength(word, head) >= STEM) return true
+  const shared = sharedPrefixLength(word, head)
+  if (shared >= STEM || sharesShortVerbStem(head, shared)) return true
   // Function words inflect too ("wraz z" → "wraz ze"), but one extra letter is
   // all the leeway they get — "up" must never claim "upset".
   if (word.length === head.length + 1 && word.startsWith(head)) return true
