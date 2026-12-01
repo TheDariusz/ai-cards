@@ -27,6 +27,17 @@ describe('tokenMatchesHeadword', () => {
     expect(tokenMatchesHeadword('priorytetyzować', 'priorytetyzacja')).toBe(true)
   })
 
+  it('matches a Polish verb whose stem is short and alternates its last consonant', () => {
+    // "obsłu-ży" vs "obsłu-giwać": 5 shared letters, one short of STEM, but that
+    // covers the whole stem "obsług" except the alternating g→ż
+    expect(tokenMatchesHeadword('obsłuży', 'obsługiwać')).toBe(true)
+  })
+
+  it('needs the short-stem leeway to cover almost the whole verb stem', () => {
+    // "przek-" is 5 shared letters too, but only 5 of the 7 in "przekaz"
+    expect(tokenMatchesHeadword('przekonał', 'przekazać')).toBe(false)
+  })
+
   it('lets a function word grow by one letter', () => {
     expect(tokenMatchesHeadword('ze', 'z')).toBe(true)
   })
@@ -89,6 +100,11 @@ describe('findHeadwordIndices', () => {
 })
 
 describe('highlightHeadword', () => {
+  it('bolds the Polish verb of the "cater" card despite the gloss in brackets', () => {
+    const segs = highlightHeadword('Ta restauracja obsłuży nasze wesele w przyszłym miesiącu.', 'obsługiwać (np. przyjęcie)')
+    expect(segs.filter((s) => s.head).map((s) => s.text)).toEqual(['obsłuży'])
+  })
+
   const rejoin = (s: string, h: string | null) => highlightHeadword(s, h).map((x) => x.text).join('')
   const heads = (s: string, h: string) => highlightHeadword(s, h).filter((x) => x.head).map((x) => x.text)
 
