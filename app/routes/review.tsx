@@ -4,7 +4,7 @@ import type { Route } from './+types/review'
 import { requireAuth } from '../lib/session'
 import { createDb, getDueCards, applyReview, countReviewsOn, completedDays } from '../db/repo'
 import { diffAnswer, type DiffResult, type HeadwordStatus } from '../lib/diff'
-import { headwordInAnswer, suggestGrade } from '../lib/evaluate'
+import { headwordInAnswer, sameAnswer, suggestGrade } from '../lib/evaluate'
 import { highlightHeadword } from '../lib/headword'
 import type { Grade } from '../lib/srs'
 import { dayKey } from '../lib/streak'
@@ -244,7 +244,7 @@ function WriteCard({ card }: { card: Route.ComponentProps['loaderData']['due'][n
           {evaluation && (
             <div className={evaluation.verdict === 'wrong' ? 'verdict-block verdict-block-wrong' : 'verdict-block surface-card'}>
               <p lang="pl" className={`verdict verdict-${evaluation.verdict}`}>{evaluation.summaryPl}</p>
-              {evaluation.corrected !== typed.trim() && (
+              {!sameAnswer(evaluation.corrected, typed) && (
                 <Sentence text={evaluation.corrected} headword={card.word} lang="en" />
               )}
               {evaluation.notesPl.length > 0 && (

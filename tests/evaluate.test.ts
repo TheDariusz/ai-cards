@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { headwordInAnswer, suggestGrade } from '../app/lib/evaluate'
+import { headwordInAnswer, sameAnswer, suggestGrade } from '../app/lib/evaluate'
 
 describe('headwordInAnswer', () => {
   it('finds the headword regardless of word order', () => {
@@ -56,5 +56,22 @@ describe('suggestGrade', () => {
     ['correct', 'match', 'easy'], ['minor', 'match', 'good'], ['wrong', 'match', 'again'],
   ] as const)('%s + %s → %s', (verdict, headword, grade) => {
     expect(suggestGrade(verdict, headword)).toBe(grade)
+  })
+})
+
+describe('sameAnswer', () => {
+  it('ignores a final full stop in either direction', () => {
+    expect(sameAnswer('This restaurant will cater our wedding next month.', 'This restaurant will cater our wedding next month')).toBe(true)
+    expect(sameAnswer('This restaurant will cater our wedding next month', 'This restaurant will cater our wedding next month.')).toBe(true)
+  })
+
+  it('ignores surrounding whitespace', () => {
+    expect(sameAnswer('I agree. ', ' I agree')).toBe(true)
+  })
+
+  it('still sees any other difference', () => {
+    expect(sameAnswer('This restaurant will cater our wedding.', 'The restaurant will cater our wedding.')).toBe(false)
+    expect(sameAnswer('Is it ready?', 'Is it ready')).toBe(false)
+    expect(sameAnswer('I wonder...', 'I wonder')).toBe(false)
   })
 })
