@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useT } from '../lib/i18n'
 import { Icon } from './icons'
 
@@ -9,6 +10,20 @@ export function TaskFinish({ title, line, streak }: {
   streak: number | null
 }) {
   const t = useT()
+  const navigate = useNavigate()
+  // Enter is the way back, as the main button. A held-down Enter (repeat) must not skip
+  // this screen, and a focused control keeps its own Enter.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing) return
+      const el = e.target
+      if (el instanceof HTMLElement && el.closest('a, button, input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      navigate('/')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
   return (
     <section className="task-finish">
       <span className="task-finish-mark"><Icon name="check" /></span>
