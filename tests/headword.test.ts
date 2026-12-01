@@ -38,6 +38,13 @@ describe('tokenMatchesHeadword', () => {
     expect(tokenMatchesHeadword('przekonał', 'przekazać')).toBe(false)
   })
 
+  it('gives no short-stem leeway to a verb whose stem is under 6 letters', () => {
+    // stems "przyj", "dziel", "zapis": all but one letter would be just 4
+    expect(tokenMatchesHeadword('przyjaciel', 'przyjąć')).toBe(false)
+    expect(tokenMatchesHeadword('dzielnica', 'dzielić')).toBe(false)
+    expect(tokenMatchesHeadword('zapis', 'zapisywać')).toBe(false)
+  })
+
   it('lets a function word grow by one letter', () => {
     expect(tokenMatchesHeadword('ze', 'z')).toBe(true)
   })
