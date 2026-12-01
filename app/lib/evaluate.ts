@@ -46,7 +46,7 @@ export function suggestGrade(verdict: AnswerVerdict, headword: HeadwordStatus): 
 // A final full stop is not part of the answer: typed without one, or the AI's
 // correction adding one, is still the same sentence. Other end punctuation ("?")
 // changes the sentence, so it still counts.
-const endStop = (s: string) => s.trim().replace(/\.+$/, '').trimEnd()
+const endStop = (s: string) => s.trim().replace(/\.$/, '').trimEnd()
 
 export function sameAnswer(a: string, b: string): boolean {
   return endStop(a) === endStop(b)

@@ -72,5 +72,6 @@ describe('sameAnswer', () => {
   it('still sees any other difference', () => {
     expect(sameAnswer('This restaurant will cater our wedding.', 'The restaurant will cater our wedding.')).toBe(false)
     expect(sameAnswer('Is it ready?', 'Is it ready')).toBe(false)
+    expect(sameAnswer('I wonder...', 'I wonder')).toBe(false)
   })
 })

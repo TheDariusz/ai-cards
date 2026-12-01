@@ -15,7 +15,7 @@ export function TaskFinish({ title, line, streak }: {
   // this screen, and a focused control keeps its own Enter.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing) return
+      if (e.key !== 'Enter' || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing) return
       const el = e.target
       if (el instanceof HTMLElement && el.closest('a, button, input, textarea, select, [contenteditable]')) return
       e.preventDefault()
