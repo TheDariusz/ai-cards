@@ -256,21 +256,21 @@ No data migration. Cards are untouched. Past reviews graded "Jeszcze raz" becaus
 
 #### Automated
 
-- [x] 1.1 New module tests pass: `npx vitest run tests/irregular.test.ts`
-- [x] 1.2 Full suite still passes: `npm test`
-- [x] 1.3 Type checking passes: `npm run typecheck`
-- [x] 1.4 No duplicate keys in the table
+- [x] 1.1 New module tests pass: `npx vitest run tests/irregular.test.ts` — 32b9494
+- [x] 1.2 Full suite still passes: `npm test` — 32b9494
+- [x] 1.3 Type checking passes: `npm run typecheck` — 32b9494
+- [x] 1.4 No duplicate keys in the table — 32b9494
 
 ### Phase 2: Answer check and bolding
 
 #### Automated
 
-- [ ] 2.1 Answer check and bolding tests pass: `npx vitest run tests/evaluate.test.ts tests/headword.test.ts`
-- [ ] 2.2 Full suite passes: `npm test`
-- [ ] 2.3 Type checking passes: `npm run typecheck`
-- [ ] 2.4 Production build succeeds: `npm run build`
-- [ ] 2.5 The table reaches the client bundle
-- [ ] 2.6 Review screen, checked locally in a browser without a human
+- [x] 2.1 Answer check and bolding tests pass: `npx vitest run tests/evaluate.test.ts tests/headword.test.ts`
+- [x] 2.2 Full suite passes: `npm test`
+- [x] 2.3 Type checking passes: `npm run typecheck`
+- [x] 2.4 Production build succeeds: `npm run build`
+- [x] 2.5 The table reaches the client bundle
+- [x] 2.6 Review screen, checked locally in a browser without a human
 
 #### Manual
 

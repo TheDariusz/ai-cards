@@ -64,6 +64,16 @@ describe('tokenMatchesHeadword', () => {
   it('rejects unrelated words', () => {
     expect(tokenMatchesHeadword('argument', 'deliberately')).toBe(false)
   })
+
+  it('matches an irregular English form, exact spelling only', () => {
+    expect(tokenMatchesHeadword('took', 'take')).toBe(true)
+    expect(tokenMatchesHeadword('tooke', 'take')).toBe(false)
+  })
+
+  it('leaves Polish headwords to the Polish rules', () => {
+    expect(tokenMatchesHeadword('wziął', 'brać')).toBe(false)
+    expect(tokenMatchesHeadword('poszedł', 'iść')).toBe(false)
+  })
 })
 
 describe('findHeadwordIndices', () => {
@@ -92,6 +102,10 @@ describe('findHeadwordIndices', () => {
     // "help" is a fuzzy prefix-match for "helpful", but the exact occurrence
     // at index 3 must win — the lookalike is not an occurrence at all.
     expect(findHeadwordIndices(['your', 'help', 'was', 'helpful'], 'helpful')).toEqual([[3]])
+  })
+
+  it('prefers an exact occurrence over an irregular form', () => {
+    expect(findHeadwordIndices(['i', 'take', 'what', 'he', 'took'], 'take')).toEqual([[1]])
   })
 
   it('matches any alternative in a listed gloss', () => {
@@ -147,6 +161,10 @@ describe('highlightHeadword', () => {
     expect(heads('Never give up hope.', 'give up')).toEqual(['give up'])
   })
 
+  it('flags a phrase whose verb is irregular (card 74)', () => {
+    expect(heads('He opened the box and took it out carefully.', 'take it out')).toEqual(['took it out'])
+  })
+
   it('returns one plain segment when the headword is absent', () => {
     expect(highlightHeadword('She left.', 'deliberately')).toEqual([{ text: 'She left.', head: false }])
   })
@@ -169,6 +187,11 @@ describe('headwordPairIndices', () => {
 
   it('marks a pair holding an inflected form', () => {
     expect([...headwordPairIndices(['She', 'lends', 'money'], 'lend')]).toEqual([1])
+  })
+
+  it('marks a pair holding an irregular form', () => {
+    expect([...headwordPairIndices(['He', 'took it out', 'carefully'], 'take it out')]).toEqual([1])
+    expect([...headwordPairIndices(['He', 'took', 'it'], 'take')]).toEqual([1])
   })
 
   it('marks nothing when the headword is split across pairs', () => {

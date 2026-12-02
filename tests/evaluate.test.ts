@@ -47,6 +47,43 @@ describe('headwordInAnswer', () => {
   it('accepts any gloss alternative', () => {
     expect(headwordInAnswer('It was a decisive moment.', 'crucial / decisive')).toBe('match')
   })
+  it('finds an irregular form inside a phrase, wherever the phrase sits (card 74)', () => {
+    expect(headwordInAnswer('He opened the box and took it out carefully.', 'take it out')).toBe('match')
+    expect(headwordInAnswer('He opened the box and carefully took it out', 'take it out')).toBe('match')
+  })
+  it.each([
+    ['went', 'go'], ['bought', 'buy'], ['thought', 'think'], ['kept', 'keep'], ['felt', 'feel'],
+    // one edit from the base: these used to pass as typos by accident
+    ['made', 'make'], ['came', 'come'], ['given', 'give'], ['known', 'know'],
+    ['written', 'write'], ['sent', 'send'], ['built', 'build'],
+    ['overtook', 'overtake'], ['misunderstood', 'misunderstand'], ['undid', 'undo'], ['became', 'become'],
+    ['children', 'child'], ['shelves', 'shelf'], ['people', 'person'],
+  ])('accepts the irregular form %s for %s', (form, head) => {
+    expect(headwordInAnswer(`They ${form} there.`, head)).toBe('match')
+  })
+  it('reports a slip in an irregular form of 5 or more letters as a typo', () => {
+    expect(headwordInAnswer('I bougt it.', 'buy')).toBe('typo')
+  })
+  it('gives no typo leeway to a shorter irregular form', () => {
+    expect(headwordInAnswer('He tooke it.', 'take')).toBe('missing')
+    expect(headwordInAnswer('I have it.', 'give')).toBe('missing')
+    expect(headwordInAnswer('I want it.', 'go')).toBe('missing')
+  })
+  it("never takes another verb's form for a typo", () => {
+    expect(headwordInAnswer('I brought it.', 'buy')).toBe('missing')
+    expect(headwordInAnswer('She taught me.', 'catch')).toBe('missing')
+  })
+  it('treats a lookalike outside the table as a typo — accepted, like "please"', () => {
+    expect(headwordInAnswer('Even though it rained.', 'think')).toBe('typo')
+  })
+  it('does not require the "to" of an infinitive headword', () => {
+    expect(headwordInAnswer('She lends money.', 'to lend')).toBe('match')
+    expect(headwordInAnswer('She lent me money.', 'to lend')).toBe('match')
+  })
+  it('keeps a headword that is only "to"', () => {
+    expect(headwordInAnswer('I go to work.', 'to')).toBe('match')
+    expect(headwordInAnswer('I work.', 'to')).toBe('missing')
+  })
 })
 
 describe('suggestGrade', () => {

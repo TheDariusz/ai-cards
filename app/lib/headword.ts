@@ -1,3 +1,5 @@
+import { irregularForms } from './irregular'
+
 // Locating the tested word (headword) inside a sentence, tolerating the
 // inflections Polish and English put on it ("ignorować" → "ignorowała").
 
@@ -61,7 +63,7 @@ function sharesShortVerbStem(head: string, shared: number): boolean {
 // One normalized sentence token vs one normalized headword token.
 // Exact first — similar() deliberately returns false for identical words.
 export function tokenMatchesHeadword(word: string, head: string): boolean {
-  if (word === head) return true
+  if (word === head || irregularForms(head).includes(word)) return true
   if (
     head.length >= 4 &&
     Math.abs(word.length - head.length) <= 3 &&

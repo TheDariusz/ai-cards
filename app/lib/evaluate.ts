@@ -1,16 +1,17 @@
 import type { AnswerVerdict } from './ai'
 import type { HeadwordStatus } from './diff'
 import { headwordVariants, normalize, similar } from './headword'
+import { irregularForms, isIrregularWord } from './irregular'
 import type { Grade } from './srs'
 
 const SUFFIXES = ['s', 'es', 'd', 'ed', 'ing', 'er', 'est', 'ly']
 
-// A typed English token is the headword or a regular inflection of it. Stricter
-// than tokenMatchesHeadword on purpose: on free learner input a shorter word that
-// merely prefixes the headword ("for" / "forget") must not pass. Irregular forms
-// ("took" for "take") are not recognized.
+// A typed English token is the headword, a regular inflection of it or one of its
+// irregular forms ("took" for "take"). Stricter than tokenMatchesHeadword on
+// purpose: on free learner input a shorter word that merely prefixes the headword
+// ("for" / "forget") must not pass.
 function inflectsHeadword(word: string, head: string): boolean {
-  if (word === head) return true
+  if (word === head || irregularForms(head).includes(word)) return true
   const stems = [head]
   if (head.endsWith('e')) stems.push(head.slice(0, -1)) // ignore → ignoring
   if (/[^aeiou]y$/.test(head)) stems.push(`${head.slice(0, -1)}i`) // carry → carried
@@ -18,11 +19,28 @@ function inflectsHeadword(word: string, head: string): boolean {
   return stems.some((stem) => SUFFIXES.some((suffix) => word === stem + suffix))
 }
 
+// A slip in an irregular form ("bougt" for "buy"). Below 5 letters one edit reaches
+// other common words ("have" / "gave"), and a word from the table is that other
+// word, not a slip ("brought" is never a misspelt "bought").
+const MIN_IRREGULAR_TYPO = 5
+
+function misspellsIrregularForm(word: string, head: string): boolean {
+  return (
+    !isIrregularWord(word) &&
+    irregularForms(head).some((form) => form.length >= MIN_IRREGULAR_TYPO && similar(word, form))
+  )
+}
+
+// "to lend" also counts without its "to": "She lends money."
+function withOptionalTo(variant: string[]): string[][] {
+  return variant.length > 1 && variant[0] === 'to' ? [variant, variant.slice(1)] : [variant]
+}
+
 // Where the headword sits in a free-form answer — scanned over every position,
 // never aligned against the reference, so a reordered paraphrase still finds it.
 export function headwordInAnswer(typed: string, headword: string): HeadwordStatus {
   const tokens = normalize(typed)
-  const variants = headwordVariants(headword)
+  const variants = headwordVariants(headword).flatMap(withOptionalTo)
   const occurs = (matches: (word: string, head: string) => boolean) =>
     variants.some((v) => {
       for (let i = 0; i + v.length <= tokens.length; i++) {
@@ -31,7 +49,9 @@ export function headwordInAnswer(typed: string, headword: string): HeadwordStatu
       return false
     })
   if (occurs(inflectsHeadword)) return 'match'
-  if (occurs((word, head) => inflectsHeadword(word, head) || similar(word, head))) return 'typo'
+  const nearly = (word: string, head: string) =>
+    inflectsHeadword(word, head) || similar(word, head) || misspellsIrregularForm(word, head)
+  if (occurs(nearly)) return 'typo'
   return 'missing'
 }
 
