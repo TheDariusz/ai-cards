@@ -265,12 +265,12 @@ No data migration. Cards are untouched. Past reviews graded "Jeszcze raz" becaus
 
 #### Automated
 
-- [x] 2.1 Answer check and bolding tests pass: `npx vitest run tests/evaluate.test.ts tests/headword.test.ts`
-- [x] 2.2 Full suite passes: `npm test`
-- [x] 2.3 Type checking passes: `npm run typecheck`
-- [x] 2.4 Production build succeeds: `npm run build`
-- [x] 2.5 The table reaches the client bundle
-- [x] 2.6 Review screen, checked locally in a browser without a human
+- [x] 2.1 Answer check and bolding tests pass: `npx vitest run tests/evaluate.test.ts tests/headword.test.ts` — cd994f7
+- [x] 2.2 Full suite passes: `npm test` — cd994f7
+- [x] 2.3 Type checking passes: `npm run typecheck` — cd994f7
+- [x] 2.4 Production build succeeds: `npm run build` — cd994f7
+- [x] 2.5 The table reaches the client bundle — cd994f7
+- [x] 2.6 Review screen, checked locally in a browser without a human — cd994f7
 
 #### Manual
 
@@ -280,7 +280,7 @@ No data migration. Cards are untouched. Past reviews graded "Jeszcze raz" becaus
 
 #### Automated
 
-- [ ] 3.1 The old claim is gone from `README.md`
-- [ ] 3.2 The spec names the new module
-- [ ] 3.3 The stale code comment is gone
-- [ ] 3.4 Full suite still passes: `npm test`
+- [x] 3.1 The old claim is gone from `README.md`
+- [x] 3.2 The spec names the new module
+- [x] 3.3 The stale code comment is gone
+- [x] 3.4 Full suite still passes: `npm test`

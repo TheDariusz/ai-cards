@@ -17,9 +17,14 @@ rozpoznawanie nieregularnych form głównego słowa (take → took) w odpowiedzi
 
 **Przyczyna (odtworzona na kodzie):** `inflectsHeadword` (`app/lib/evaluate.ts`) zna tylko regularne końcówki, a `similar` nie łapie `take`/`took`. `headwordInAnswer` zwraca `missing`, a `suggestGrade` zamienia to na `again` niezależnie od werdyktu AI. Nawet wzorcowe zdanie z karty dostaje `missing`.
 
-### Proponowany zakres (do potwierdzenia w planie)
+### Zakres (potwierdzony w planie)
 
 1. Mała tabela czasowników nieregularnych (`take → took, taken`) używana w `inflectsHeadword`.
-2. Ta sama tabela w `tokenMatchesHeadword` (`app/lib/headword.ts`), żeby `took it out` było rozpoznawane także we wzorcowym zdaniu. Wniosek z lektury kodu, jeszcze nieodtworzony.
+2. Ta sama tabela w `tokenMatchesHeadword` (`app/lib/headword.ts`), żeby `took it out` było rozpoznawane także we wzorcowym zdaniu. Potwierdzone: `tokenMatchesHeadword('took', 'take')` zwracało `false`.
+
+Dodane podczas planowania:
+
+3. Nieregularna liczba mnoga rzeczowników (`child → children`) w tej samej tabeli.
+4. Opcjonalne `to` na początku głównego słowa przy sprawdzaniu odpowiedzi (`to lend` przyjmuje `She lends money.`). Pogrubianie bez zmian.
 
 Poza zakresem: rozdzielone phrasal verbs (`hook the printer up`, `sort this problem out`), bo wymagają innej reguły.
