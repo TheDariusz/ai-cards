@@ -135,6 +135,39 @@ describe('diffAnswer with headword', () => {
     expect(r.headword).toBe('missing')
   })
 
+  it('pairs another form of the headword with the one in the reference (card 74)', () => {
+    const r = diffAnswer(
+      'He opened the box and took it out carefully.',
+      'he opened the box and takes it out carefully',
+      'take it out',
+    )
+    expect(r.tokens.find((t) => t.text === 'took')?.kind).toBe('typo')
+    expect(r.tokens.some((t) => t.kind === 'extra')).toBe(false)
+    expect(r.headword).toBe('typo')
+    expect(r.score).toBe(0.9) // (6 + 3·0.5 + 3 + 3) / 15
+    expect(r.suggestedGrade).toBe('good')
+  })
+
+  it.each([
+    ['She went home.', 'she goes home', 'go'],
+    ['She went home.', 'she has gone home', 'go'],
+    ['The children played outside.', 'the child played outside', 'child'],
+    ['He stopped walking.', 'he stops walking', 'stop'],
+  ])('another form of the headword is not missing: %s / %s', (expected, typed, headword) => {
+    expect(diffAnswer(expected, typed, headword).headword).toBe('typo')
+  })
+
+  it('a curly apostrophe in the answer is not a typo', () => {
+    const r = diffAnswer("I don't care.", 'I don’t care')
+    expect(r.score).toBe(1)
+  })
+
+  it('does not pair an unrelated word with the headword', () => {
+    const r = diffAnswer('She went home.', 'she ran home', 'go')
+    expect(r.headword).toBe('missing')
+    expect(r.suggestedGrade).toBe('again')
+  })
+
   it('does not let fuzzy lookalikes of the headword count as an occurrence', () => {
     // "help" appears twice and fuzzy-matches "helpful", but only an exact
     // occurrence of "helpful" counts — here there is none, so it's missing.

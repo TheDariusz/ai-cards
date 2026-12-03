@@ -69,12 +69,33 @@ describe('headwordInAnswer', () => {
     expect(headwordInAnswer('I have it.', 'give')).toBe('missing')
     expect(headwordInAnswer('I want it.', 'go')).toBe('missing')
   })
+  it('takes no ordinary word for a slip in an irregular form', () => {
+    // shorter than 5 letters itself
+    expect(headwordInAnswer('It was hard.', 'hear')).toBe('missing')
+    // two edits away, which similar() allows from 7 letters
+    expect(headwordInAnswer('It was tough.', 'think')).toBe('missing')
+    expect(headwordInAnswer('I went through it.', 'think')).toBe('missing')
+  })
   it("never takes another verb's form for a typo", () => {
     expect(headwordInAnswer('I brought it.', 'buy')).toBe('missing')
     expect(headwordInAnswer('She taught me.', 'catch')).toBe('missing')
   })
   it('treats a lookalike outside the table as a typo — accepted, like "please"', () => {
     expect(headwordInAnswer('Even though it rained.', 'think')).toBe('typo')
+  })
+  it('finds the headword in a possessive', () => {
+    expect(headwordInAnswer("It is the men's room.", 'man')).toBe('match')
+    expect(headwordInAnswer("Women's rights matter.", 'woman')).toBe('match')
+    expect(headwordInAnswer("My wife's car.", 'wife')).toBe('match')
+    expect(headwordInAnswer("The wives' club.", 'wife')).toBe('match')
+    expect(headwordInAnswer("The company's policy changed.", 'company')).toBe('match')
+  })
+  it('reads a curly apostrophe like a straight one', () => {
+    expect(headwordInAnswer('It is the men’s room.', 'man')).toBe('match')
+  })
+  it('keeps an apostrophe that belongs to the headword', () => {
+    expect(headwordInAnswer("Let's go.", "let's")).toBe('match')
+    expect(headwordInAnswer("I don't care.", 'careful')).toBe('missing')
   })
   it('does not require the "to" of an infinitive headword', () => {
     expect(headwordInAnswer('She lends money.', 'to lend')).toBe('match')

@@ -76,7 +76,30 @@ describe('tokenMatchesHeadword', () => {
   })
 })
 
+describe('tokenMatchesHeadword with possessives and regular endings', () => {
+  it('matches a possessive of the headword', () => {
+    expect(tokenMatchesHeadword("men's", 'man')).toBe(true)
+    expect(tokenMatchesHeadword("wife's", 'wife')).toBe(true)
+  })
+  it('matches a regular ending on a short or respelled stem', () => {
+    expect(tokenMatchesHeadword('tried', 'try')).toBe(true)
+    expect(tokenMatchesHeadword('running', 'run')).toBe(true)
+  })
+})
+
 describe('findHeadwordIndices', () => {
+  it('prefers a real form of the headword over a lookalike', () => {
+    expect(findHeadwordIndices(['i', 'thought', 'the', 'same', 'thing'], 'think')).toEqual([[1]])
+    expect(findHeadwordIndices(['he', 'felt', 'sick', 'and', 'fell'], 'feel')).toEqual([[1]])
+  })
+  it('keeps every real form when several are present', () => {
+    expect(findHeadwordIndices(['she', 'makes', 'what', 'he', 'made'], 'make')).toEqual([[1], [4]])
+    expect(findHeadwordIndices(['she', 'carried', 'it', 'while', 'carrying', 'him'], 'carry')).toEqual([[1], [4]])
+  })
+  it('falls back to a lookalike when no real form is present', () => {
+    expect(findHeadwordIndices(['she', 'delibrately', 'left'], 'deliberately')).toEqual([[1]])
+  })
+
   it('finds a single word', () => {
     expect(findHeadwordIndices(['she', 'deliberately', 'ignored'], 'deliberately')).toEqual([[1]])
   })

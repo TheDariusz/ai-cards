@@ -1,33 +1,21 @@
 import type { AnswerVerdict } from './ai'
 import type { HeadwordStatus } from './diff'
-import { headwordVariants, normalize, similar } from './headword'
+import { headwordVariants, inflectsHeadword, levenshtein, normalize, similar } from './headword'
 import { irregularForms, isIrregularWord } from './irregular'
 import type { Grade } from './srs'
 
-const SUFFIXES = ['s', 'es', 'd', 'ed', 'ing', 'er', 'est', 'ly']
-
-// A typed English token is the headword, a regular inflection of it or one of its
-// irregular forms ("took" for "take"). Stricter than tokenMatchesHeadword on
-// purpose: on free learner input a shorter word that merely prefixes the headword
-// ("for" / "forget") must not pass.
-function inflectsHeadword(word: string, head: string): boolean {
-  if (word === head || irregularForms(head).includes(word)) return true
-  const stems = [head]
-  if (head.endsWith('e')) stems.push(head.slice(0, -1)) // ignore → ignoring
-  if (/[^aeiou]y$/.test(head)) stems.push(`${head.slice(0, -1)}i`) // carry → carried
-  if (/[^aeiou][aeiou][^aeiouwxy]$/.test(head)) stems.push(head + head.at(-1)) // stop → stopped
-  return stems.some((stem) => SUFFIXES.some((suffix) => word === stem + suffix))
-}
-
-// A slip in an irregular form ("bougt" for "buy"). Below 5 letters one edit reaches
-// other common words ("have" / "gave"), and a word from the table is that other
-// word, not a slip ("brought" is never a misspelt "bought").
+// A slip in an irregular form ("bougt" for "buy"): one edit, with both words at
+// least 5 letters long. Below that one edit reaches other common words ("have" /
+// "gave", "hard" / "heard"), and so do the two edits similar() allows on long
+// words ("tough" / "thought"). A word from the table is that other word, not a
+// slip ("brought" is never a misspelt "bought").
 const MIN_IRREGULAR_TYPO = 5
 
 function misspellsIrregularForm(word: string, head: string): boolean {
   return (
+    word.length >= MIN_IRREGULAR_TYPO &&
     !isIrregularWord(word) &&
-    irregularForms(head).some((form) => form.length >= MIN_IRREGULAR_TYPO && similar(word, form))
+    irregularForms(head).some((form) => form.length >= MIN_IRREGULAR_TYPO && levenshtein(word, form) === 1)
   )
 }
 
