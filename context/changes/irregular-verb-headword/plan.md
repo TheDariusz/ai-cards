@@ -92,7 +92,7 @@ A self-contained module that answers "which irregular forms does this headword h
 - New module tests pass: `npx vitest run tests/irregular.test.ts`
 - Full suite still passes: `npm test`
 - Type checking passes: `npm run typecheck`
-- No duplicate keys in the table: a test in `tests/irregular.test.ts` asserts that each base appears once
+- No duplicate keys in the table: `npx vitest run tests/irregular.test.ts -t "lists each base once"`
 
 **Implementation Note**: This phase changes no behaviour in the app. After the automated checks pass, continue to Phase 2.
 
@@ -280,7 +280,7 @@ No data migration. Cards are untouched. Past reviews graded "Jeszcze raz" becaus
 
 #### Automated
 
-- [x] 3.1 The old claim is gone from `README.md`
-- [x] 3.2 The spec names the new module
-- [x] 3.3 The stale code comment is gone
-- [x] 3.4 Full suite still passes: `npm test`
+- [x] 3.1 The old claim is gone from `README.md` — df2c11a
+- [x] 3.2 The spec names the new module — df2c11a
+- [x] 3.3 The stale code comment is gone — df2c11a
+- [x] 3.4 Full suite still passes: `npm test` — df2c11a
