@@ -1,5 +1,5 @@
 import type { Grade } from './srs'
-import { findHeadwordIndices, normalize, similar } from './headword'
+import { findHeadwordIndices, headwordVariants, inflectsHeadword, normalize, similar, tokenMatchesHeadword } from './headword'
 
 export type TokenKind = 'match' | 'typo' | 'missing' | 'extra'
 export interface DiffToken { text: string; kind: TokenKind; head?: boolean }
@@ -27,6 +27,14 @@ export function diffAnswer(expected: string, typed: string, headword?: string): 
   const occs = findHeadwordIndices(exp, headword)
   const isHead = new Set(occs.flat())
 
+  // Another form of the headword than the reference uses ("takes" for "took") is
+  // still the headword, though nothing here can tell whether the tense is right:
+  // it pairs up like a typo, never as missing.
+  const heads = [...new Set(headwordVariants(headword).flat())]
+  const otherForm = (i: number, word: string) =>
+    isHead.has(i) && heads.some((head) => tokenMatchesHeadword(exp[i], head) && inflectsHeadword(word, head))
+  const close = (i: number, j: number) => similar(exp[i], got[j]) || otherForm(i, got[j])
+
   // Weighted LCS over words; exact match or close typo both align, exact wins ties
   const n = exp.length, m = got.length
   const dp: number[][] = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0))
@@ -35,7 +43,7 @@ export function diffAnswer(expected: string, typed: string, headword?: string): 
       dp[i][j] = exp[i] === got[j]
         ? dp[i + 1][j + 1] + EXACT
         : Math.max(
-            similar(exp[i], got[j]) ? dp[i + 1][j + 1] + TYPO : 0,
+            close(i, j) ? dp[i + 1][j + 1] + TYPO : 0,
             dp[i + 1][j],
             dp[i][j + 1],
           )
@@ -51,7 +59,7 @@ export function diffAnswer(expected: string, typed: string, headword?: string): 
   while (i < n && j < m) {
     if (exp[i] === got[j]) {
       pushExp('match'); j++
-    } else if (similar(exp[i], got[j]) && dp[i][j] === dp[i + 1][j + 1] + TYPO) {
+    } else if (close(i, j) && dp[i][j] === dp[i + 1][j + 1] + TYPO) {
       pushExp('typo'); j++
     } else if (dp[i + 1][j] >= dp[i][j + 1]) {
       pushExp('missing')

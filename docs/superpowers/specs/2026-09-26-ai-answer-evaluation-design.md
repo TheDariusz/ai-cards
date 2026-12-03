@@ -103,6 +103,13 @@ reordering must not produce a false "missing" (the alignment-based status in `di
   out so a typo is not silently a match)
 - `missing`: otherwise
 
+Update 2026-12-02 (irregular forms):
+- `match` also accepts the irregular forms listed in `app/lib/irregular.ts` (*took* for *take*, *children*
+  for *child*), including prefixed verbs (*overtook* for *overtake*).
+- `typo` also accepts a slip in an irregular form of 5 or more letters (*bougt* for *buy*), unless the typed
+  word is itself in the table: *brought* is another verb, not a misspelt *bought*.
+- A leading `to` in the headword is optional in the answer: *She lends money* matches *to lend*.
+
 `suggestGrade`:
 
 | headword | verdict | grade |

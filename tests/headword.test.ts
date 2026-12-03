@@ -64,9 +64,42 @@ describe('tokenMatchesHeadword', () => {
   it('rejects unrelated words', () => {
     expect(tokenMatchesHeadword('argument', 'deliberately')).toBe(false)
   })
+
+  it('matches an irregular English form, exact spelling only', () => {
+    expect(tokenMatchesHeadword('took', 'take')).toBe(true)
+    expect(tokenMatchesHeadword('tooke', 'take')).toBe(false)
+  })
+
+  it('leaves Polish headwords to the Polish rules', () => {
+    expect(tokenMatchesHeadword('wziął', 'brać')).toBe(false)
+    expect(tokenMatchesHeadword('poszedł', 'iść')).toBe(false)
+  })
+})
+
+describe('tokenMatchesHeadword with possessives and regular endings', () => {
+  it('matches a possessive of the headword', () => {
+    expect(tokenMatchesHeadword("men's", 'man')).toBe(true)
+    expect(tokenMatchesHeadword("wife's", 'wife')).toBe(true)
+  })
+  it('matches a regular ending on a short or respelled stem', () => {
+    expect(tokenMatchesHeadword('tried', 'try')).toBe(true)
+    expect(tokenMatchesHeadword('running', 'run')).toBe(true)
+  })
 })
 
 describe('findHeadwordIndices', () => {
+  it('prefers a real form of the headword over a lookalike', () => {
+    expect(findHeadwordIndices(['i', 'thought', 'the', 'same', 'thing'], 'think')).toEqual([[1]])
+    expect(findHeadwordIndices(['he', 'felt', 'sick', 'and', 'fell'], 'feel')).toEqual([[1]])
+  })
+  it('keeps every real form when several are present', () => {
+    expect(findHeadwordIndices(['she', 'makes', 'what', 'he', 'made'], 'make')).toEqual([[1], [4]])
+    expect(findHeadwordIndices(['she', 'carried', 'it', 'while', 'carrying', 'him'], 'carry')).toEqual([[1], [4]])
+  })
+  it('falls back to a lookalike when no real form is present', () => {
+    expect(findHeadwordIndices(['she', 'delibrately', 'left'], 'deliberately')).toEqual([[1]])
+  })
+
   it('finds a single word', () => {
     expect(findHeadwordIndices(['she', 'deliberately', 'ignored'], 'deliberately')).toEqual([[1]])
   })
@@ -92,6 +125,10 @@ describe('findHeadwordIndices', () => {
     // "help" is a fuzzy prefix-match for "helpful", but the exact occurrence
     // at index 3 must win — the lookalike is not an occurrence at all.
     expect(findHeadwordIndices(['your', 'help', 'was', 'helpful'], 'helpful')).toEqual([[3]])
+  })
+
+  it('prefers an exact occurrence over an irregular form', () => {
+    expect(findHeadwordIndices(['i', 'take', 'what', 'he', 'took'], 'take')).toEqual([[1]])
   })
 
   it('matches any alternative in a listed gloss', () => {
@@ -147,6 +184,10 @@ describe('highlightHeadword', () => {
     expect(heads('Never give up hope.', 'give up')).toEqual(['give up'])
   })
 
+  it('flags a phrase whose verb is irregular (card 74)', () => {
+    expect(heads('He opened the box and took it out carefully.', 'take it out')).toEqual(['took it out'])
+  })
+
   it('returns one plain segment when the headword is absent', () => {
     expect(highlightHeadword('She left.', 'deliberately')).toEqual([{ text: 'She left.', head: false }])
   })
@@ -169,6 +210,11 @@ describe('headwordPairIndices', () => {
 
   it('marks a pair holding an inflected form', () => {
     expect([...headwordPairIndices(['She', 'lends', 'money'], 'lend')]).toEqual([1])
+  })
+
+  it('marks a pair holding an irregular form', () => {
+    expect([...headwordPairIndices(['He', 'took it out', 'carefully'], 'take it out')]).toEqual([1])
+    expect([...headwordPairIndices(['He', 'took', 'it'], 'take')]).toEqual([1])
   })
 
   it('marks nothing when the headword is split across pairs', () => {

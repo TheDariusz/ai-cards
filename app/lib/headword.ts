@@ -1,15 +1,18 @@
+import { irregularForms } from './irregular'
+
 // Locating the tested word (headword) inside a sentence, tolerating the
 // inflections Polish and English put on it ("ignorować" → "ignorowała").
 
 export function normalize(s: string): string[] {
   return s
     .toLowerCase()
+    .replace(/’/g, "'") // phones type the curly one
     .replace(/[^\p{L}\p{N}'\s]/gu, '')
     .split(/\s+/)
     .filter(Boolean)
 }
 
-function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])
   for (let j = 0; j <= b.length; j++) dp[0][j] = j
   for (let i = 1; i <= a.length; i++)
@@ -58,10 +61,32 @@ function sharesShortVerbStem(head: string, shared: number): boolean {
   return stem >= STEM && shared >= stem - 1
 }
 
-// One normalized sentence token vs one normalized headword token.
-// Exact first — similar() deliberately returns false for identical words.
-export function tokenMatchesHeadword(word: string, head: string): boolean {
-  if (word === head) return true
+const SUFFIXES = ['s', 'es', 'd', 'ed', 'ing', 'er', 'est', 'ly']
+
+function inflects(word: string, head: string): boolean {
+  if (word === head || irregularForms(head).includes(word)) return true
+  const stems = [head]
+  if (head.endsWith('e')) stems.push(head.slice(0, -1)) // ignore → ignoring
+  if (/[^aeiou]y$/.test(head)) stems.push(`${head.slice(0, -1)}i`) // carry → carried
+  if (/[^aeiou][aeiou][^aeiouwxy]$/.test(head)) stems.push(head + head.at(-1)) // stop → stopped
+  return stems.some((stem) => SUFFIXES.some((suffix) => word === stem + suffix))
+}
+
+// "men's" → "men", "wives'" → "wives"
+const withoutPossessive = (word: string) => word.replace(/'s?$/, '')
+
+// An English token is the headword, a regular inflection of it, one of its
+// irregular forms ("took" for "take") or a possessive of any of those ("men's").
+// Stricter than tokenMatchesHeadword on purpose: on free learner input a shorter
+// word that merely prefixes the headword ("for" / "forget") must not pass.
+export function inflectsHeadword(word: string, head: string): boolean {
+  return inflects(word, head) || inflects(withoutPossessive(word), head)
+}
+
+// One normalized sentence token vs one normalized headword token, lookalikes
+// left out: a form the inflection rules of either language produce.
+function formOfHeadword(word: string, head: string): boolean {
+  if (inflectsHeadword(word, head)) return true
   if (
     head.length >= 4 &&
     Math.abs(word.length - head.length) <= 3 &&
@@ -72,8 +97,13 @@ export function tokenMatchesHeadword(word: string, head: string): boolean {
   if (shared >= STEM || sharesShortVerbStem(head, shared)) return true
   // Function words inflect too ("wraz z" → "wraz ze"), but one extra letter is
   // all the leeway they get — "up" must never claim "upset".
-  if (word.length === head.length + 1 && word.startsWith(head)) return true
-  return similar(word, head)
+  return word.length === head.length + 1 && word.startsWith(head)
+}
+
+// The same, with a lookalike allowed: an inflection the rules above miss or a
+// typo. Not exact — similar() deliberately returns false for identical words.
+export function tokenMatchesHeadword(word: string, head: string): boolean {
+  return formOfHeadword(word, head) || similar(word, head)
 }
 
 // A single non-overlapping scan for occurrences of `headTokens` in `tokens`,
@@ -107,8 +137,9 @@ export function headwordVariants(headword: string | null | undefined): string[][
 // Exact occurrences must outrank same-root lookalikes (e.g. "help" fuzzy-
 // matching "helpful"): a fuzzy match is only ever a fallback for when the
 // headword truly isn't spelled out verbatim, never a competitor to a spot
-// where it is. So try an exact-only pass first, and only fall back to the
-// fuzzy scan when that pass finds nothing.
+// where it is. Real forms outrank lookalikes the same way ("thought" over
+// "thing" for "think"). So three passes, each only when the one before finds
+// nothing: exact, then forms of the headword, then lookalikes.
 //
 // `accept` drops occurrences the caller can't use before that choice, so an unusable
 // exact hit never hides a usable fuzzy one.
@@ -125,8 +156,11 @@ export function findHeadwordIndices(
       // two variants can land on the same spot ("zdecydowany / zdecydowana")
       .filter((occ, i, all) => i === 0 || occ[0] !== all[i - 1][0])
       .filter(accept)
-  const exact = scan((word, head) => word === head)
-  return exact.length > 0 ? exact : scan(tokenMatchesHeadword)
+  for (const matches of [(word: string, head: string) => word === head, formOfHeadword]) {
+    const found = scan(matches)
+    if (found.length > 0) return found
+  }
+  return scan(tokenMatchesHeadword)
 }
 
 export interface Segment { text: string; head: boolean }
