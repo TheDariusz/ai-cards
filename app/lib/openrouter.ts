@@ -12,11 +12,11 @@ export const FALLBACK_CHAT_COST_MICROS = 20_000
 export const DEFAULT_TTS_USD_PER_MILLION_CHARS = 22
 
 const SYSTEM_PROMPT = `You create English flashcards for a Polish native speaker at B1 level who wants to reach B2.
-Given an English word, reply with ONLY a JSON object, no other text:
+Given an English word or phrase (an idiom, phrasal verb or fixed expression such as 'having said that'), reply with ONLY a JSON object, no other text:
 {
   "wordPl": "<the most common Polish equivalent>",
   "explanationEn": "<one-sentence explanation of the meaning in simple English a B1 learner understands>",
-  "sentenceEn": "<one short natural example sentence using the word: max 12 words, everyday context, simple B1-level grammar — the target word must be the only challenging element. Good example for 'deliberately': 'She deliberately ignored his calls after the argument.'>",
+  "sentenceEn": "<one short natural example sentence using the word or phrase: max 12 words, everyday context, simple B1-level grammar — the target must be the only challenging element. Good example for 'deliberately': 'She deliberately ignored his calls after the argument.'>",
   "sentencePl": "<natural Polish translation of that sentence>",
   "decodeParts": [
     { "en": "<first English word>", "pl": "<literal Polish equivalent>" },
@@ -26,7 +26,11 @@ Given an English word, reply with ONLY a JSON object, no other text:
 
 decodeParts is a literal Birkenbihl decode, not a natural translation. Decode ONE ENGLISH WORD PER ITEM by default, even when the resulting Polish sounds unnatural. Keep the English order, cover the entire English sentence exactly once, keep punctuation attached to its English word, and make joining every "en" value with one space reproduce sentenceEn exactly.
 
-For "She was reluctant to speak.", use separate items for "She", "was", "reluctant", "to", and "speak.". Group two or at most three English words only when they form one genuinely inseparable construction, phrasal verb, or proper name, for example "the most" → "najbardziej". Do not group ordinary adjacent words merely to make the Polish translation sound natural.`
+For "She was reluctant to speak.", use separate items for "She", "was", "reluctant", "to", and "speak.". Group two or at most three English words only when they form one genuinely inseparable construction, phrasal verb, or proper name, for example "the most" → "najbardziej". Do not group ordinary adjacent words merely to make the Polish translation sound natural.
+
+Every "pl" must be non-empty. When one Polish word covers several English words, put those English words in ONE item instead of leaving any "pl" empty.
+
+When the target is a multi-word phrase, decode the whole phrase as ONE item, even if it has more than three words: for "having said that", use { "en": "Having said that,", "pl": "Mimo to," }.`
 
 const EVAL_PROMPT = `You are an English teacher for a Polish native speaker at B1 level who wants to reach B2.
 The learner was shown a Polish sentence and wrote their own English translation. Judge it:
@@ -124,7 +128,7 @@ export function createOpenRouter(opts: {
       const user = hint
         ? `Word: ${word}\nGenerate a NEW, different sentence. Hint: ${hint}`
         : `Word: ${word}`
-      return validateCardContent(await chatJson('card', SYSTEM_PROMPT, user, TIMEOUT_MS))
+      return validateCardContent(await chatJson('card', SYSTEM_PROMPT, user, TIMEOUT_MS), word)
     },
 
     async evaluateAnswer({ word, wordPl, sentencePl, sentenceEn, typed }) {
