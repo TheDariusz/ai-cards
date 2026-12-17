@@ -67,12 +67,23 @@ describe('generateCard', () => {
     await expect(provider().generateCard('reluctant')).rejects.toThrow(/reproduce sentenceEn/i)
   })
 
-  it('rejects empty literal translations', async () => {
+  it('rejects a decode with no literal translation at all', async () => {
     const invalid = { ...CONTENT, decodeParts: [{ en: CONTENT.sentenceEn, pl: ' ' }] }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(invalid) } }] })),
     ))
-    await expect(provider().generateCard('reluctant')).rejects.toThrow(/non-empty en and pl/i)
+    await expect(provider().generateCard('reluctant')).rejects.toThrow(/non-empty pl/i)
+  })
+
+  it('asks for a word or a phrase', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(CONTENT) } }] })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    await provider().generateCard('reluctant')
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.messages[0].content).toMatch(/word or phrase/)
+    expect(body.messages[0].content).toMatch(/Every "pl" must be non-empty/)
   })
 
   it('rejects a decode that groups most of the sentence into phrases', async () => {

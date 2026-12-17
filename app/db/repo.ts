@@ -27,8 +27,11 @@ export async function insertPendingCard(db: Db, userId: number, word: string, no
 }
 
 // markReady/markFailed are pipeline-internal: the card id was already resolved for its owner
-export async function markReady(db: Db, id: number, content: CardContent, audioKey: string | null) {
-  await db.update(cards).set({ ...content, audioKey, status: 'ready' }).where(eq(cards.id, id))
+// false when the card no longer exists (removed while it was generating)
+export async function markReady(db: Db, id: number, content: CardContent, audioKey: string | null): Promise<boolean> {
+  const rows = await db.update(cards).set({ ...content, audioKey, status: 'ready' }).where(eq(cards.id, id))
+    .returning({ id: cards.id })
+  return rows.length > 0
 }
 
 export async function markFailed(db: Db, id: number) {

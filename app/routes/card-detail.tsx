@@ -71,7 +71,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const sentenceEn = String(form.get('sentenceEn') ?? '')
     let decodeParts
     try {
-      decodeParts = decodePartsFromText(String(form.get('decodeParts') ?? ''), sentenceEn)
+      decodeParts = decodePartsFromText(String(form.get('decodeParts') ?? ''), sentenceEn, card.word)
     } catch {
       return { saved: false, error: t.card.invalidDecode }
     }

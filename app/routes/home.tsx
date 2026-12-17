@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import type { Route } from './+types/home'
 import { getUserId, requireAuth } from '../lib/session'
 import { Landing } from '../welcome/landing'
-import { createDb, insertPendingCard, markPending, getCard, listCards, countDue, completedDays, countReviewsOn, nextDueAt } from '../db/repo'
+import { createDb, insertPendingCard, markPending, getCard, deleteCard, listCards, countDue, completedDays, countReviewsOn, nextDueAt } from '../db/repo'
 import { runCardPipeline } from '../lib/pipeline'
 import { aiFromEnv } from '../lib/openrouter'
 import { canAddCard, dailyCardLimit } from '../lib/quota'
@@ -103,6 +103,17 @@ export async function action({ request, context }: Route.ActionArgs) {
       )
     }
     return { retried: id }
+  }
+
+  // Only a failed card can be dropped from Today; any other goes through its own screen.
+  if (intent === 'delete') {
+    const id = Number(form.get('cardId'))
+    const card = await getCard(db, userId, id)
+    if (card && cardStatus(card, Date.now()) === 'failed') {
+      await deleteCard(db, userId, id)
+      if (card.audioKey) context.cloudflare.ctx.waitUntil(env.AUDIO.delete(card.audioKey).catch(() => {}))
+    }
+    return { deleted: id }
   }
   return null
 }
@@ -233,13 +244,11 @@ function TodayCard({ data, actionData, outOfCredits }: { data: UserHome; actionD
               <p><b lang="en">{card.word}</b></p>
               <p>{t.home.failedHint}</p>
             </div>
-            {!outOfCredits && (
-              <Form method="post">
-                <input type="hidden" name="intent" value="retry" />
-                <input type="hidden" name="cardId" value={card.id} />
-                <button type="submit">{t.home.retry}</button>
-              </Form>
-            )}
+            <Form method="post" className="failed-actions">
+              <input type="hidden" name="cardId" value={card.id} />
+              {!outOfCredits && <button type="submit" name="intent" value="retry">{t.home.retry}</button>}
+              <button type="submit" name="intent" value="delete" className="secondary-button">{t.home.remove}</button>
+            </Form>
           </section>
         )
       }
@@ -318,10 +327,10 @@ function FailedCards({ failed, outOfCredits }: { failed: { id: number; word: str
   const t = useT()
   return failed.map((c) => (
     <Form method="post" key={c.id} className="failed-row">
-      <input type="hidden" name="intent" value="retry" />
       <input type="hidden" name="cardId" value={c.id} />
       <span className="error">{t.home.failed(c.word)}</span>
-      {!outOfCredits && <button type="submit">{t.home.retry}</button>}
+      {!outOfCredits && <button type="submit" name="intent" value="retry">{t.home.retry}</button>}
+      <button type="submit" name="intent" value="delete" className="failed-remove">{t.home.remove}</button>
     </Form>
   ))
 }
