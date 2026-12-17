@@ -47,7 +47,10 @@ export async function runCardPipeline(
       }
       audioKey = null
     }
-    await markReady(db, cardId, content, audioKey)
+    if (!(await markReady(db, cardId, content, audioKey)) && audioKey && audioKey !== prev?.audioKey) {
+      // the card was removed while it was generating: its new audio would be orphaned in R2
+      await audio.delete(audioKey).catch(() => {})
+    }
   } catch (err) {
     console.error(`Card generation failed for card ${cardId}: ${err}`)
     deps.log?.error('card generation failed', { user_id: userId, card_id: cardId }, err)

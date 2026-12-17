@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { testDb } from './helpers/db'
-import { insertPendingCard, getCard, markReady } from '../app/db/repo'
+import { insertPendingCard, getCard, markReady, deleteCard } from '../app/db/repo'
 import { runCardPipeline } from '../app/lib/pipeline'
 import type { AiProvider } from '../app/lib/ai'
 import { OWNER_USER_ID as U } from '../app/db/schema'
@@ -124,5 +124,21 @@ describe('runCardPipeline', () => {
     expect(card!.audioKey).toMatch(new RegExp(`^audio/${id}-\\d+\\.mp3$`))
     expect(audio.deleted.has(existingAudioKey)).toBe(true)
     expect(audio.store.has(card!.audioKey!)).toBe(true)
+  })
+
+  it('a card removed while it is generating leaves no audio behind', async () => {
+    const db = testDb()
+    const id = await insertPendingCard(db, U, 'reluctant', NOW)
+    const audio = fakeAudio()
+    const ai = {
+      ...okAi,
+      tts: async () => {
+        await deleteCard(db, U, id)
+        return new Uint8Array([9]).buffer
+      },
+    }
+    await runCardPipeline({ db, ai, audio }, U, id, 'reluctant')
+    expect(await getCard(db, U, id)).toBeUndefined()
+    expect(audio.store.size).toBe(0)
   })
 })
