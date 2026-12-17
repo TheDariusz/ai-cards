@@ -30,7 +30,7 @@ For "She was reluctant to speak.", use separate items for "She", "was", "relucta
 
 Every "pl" must be non-empty. When one Polish word covers several English words, put those English words in ONE item instead of leaving any "pl" empty.
 
-When the target is a multi-word phrase, decode the whole phrase as ONE item, even if it has more than three words: for "having said that", use { "en": "Having said that,", "pl": "Mimo to," }.`
+When the target is a multi-word phrase, decode the whole phrase as ONE item, even if it has more than three words: for "having said that", use { "en": "Having said that,", "pl": "Mimo to," }. If the phrase has a placeholder such as 'someone' or 'something' ('take something for granted'), the words that fill it in the sentence are not part of the phrase: decode them as separate items, one English word per item.`
 
 const EVAL_PROMPT = `You are an English teacher for a Polish native speaker at B1 level who wants to reach B2.
 The learner was shown a Polish sentence and wrote their own English translation. Judge it:

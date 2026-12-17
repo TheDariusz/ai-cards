@@ -1,4 +1,4 @@
-import { findHeadwordIndices, normalize } from './headword'
+import { findHeadwordIndices, headwordVariants, normalize } from './headword'
 
 export interface DecodePart {
   en: string
@@ -110,7 +110,8 @@ export function validateDecodeParts(value: unknown, sentenceEn: string, headword
   if (normalizeSpaces(parts.map((part) => part.en).join(' ')) !== normalizeSpaces(sentenceEn)) {
     throw new Error('decodeParts English fragments must reproduce sentenceEn in order')
   }
-  const headWords = headword ? words(headword).length : 1
+  // counted per variant, as findHeadwordIndices matches them: "give up / quit" is a two-word headword
+  const headWords = Math.max(1, ...headwordVariants(headword).map((variant) => variant.length))
   const holdsHeadword = (en: string) =>
     headWords > 1 && findHeadwordIndices(normalize(en), headword).length > 0
   if (parts.some((part) => {
