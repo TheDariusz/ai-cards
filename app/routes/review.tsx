@@ -5,7 +5,7 @@ import { requireAuth } from '../lib/session'
 import { createDb, getDueCards, applyReview, countReviewsOn, completedDays } from '../db/repo'
 import { diffAnswer, type DiffResult, type HeadwordStatus } from '../lib/diff'
 import { headwordInAnswer, sameAnswer, suggestGrade } from '../lib/evaluate'
-import { highlightHeadword } from '../lib/headword'
+import { highlightHeadword, polishHeadword } from '../lib/headword'
 import type { Grade } from '../lib/srs'
 import { dayKey } from '../lib/streak'
 import { finishSummary } from '../lib/today'
@@ -139,7 +139,7 @@ function FlipCard({ card }: { card: Route.ComponentProps['loaderData']['due'][nu
     <>
       <div className="task-prompt">
         <p className="section-label">{t.promptFlip}</p>
-        <Sentence text={card.sentencePl} headword={card.wordPl} lang="pl" />
+        <Sentence text={card.sentencePl} headword={polishHeadword(card)} lang="pl" />
       </div>
       {!revealed ? (
         <div className="bottom-actions">
@@ -198,7 +198,7 @@ function WriteCard({ card }: { card: Route.ComponentProps['loaderData']['due'][n
     <>
       <div className="task-prompt">
         <p className="section-label">{t.promptWrite}</p>
-        <Sentence text={card.sentencePl} headword={card.wordPl} lang="pl" />
+        <Sentence text={card.sentencePl} headword={polishHeadword(card)} lang="pl" />
       </div>
       {!local ? (
         <form className="write-form" onSubmit={(e) => { e.preventDefault(); check() }}>
