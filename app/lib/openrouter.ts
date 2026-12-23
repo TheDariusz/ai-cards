@@ -14,7 +14,7 @@ export const DEFAULT_TTS_USD_PER_MILLION_CHARS = 22
 const SYSTEM_PROMPT = `You create English flashcards for a Polish native speaker at B1 level who wants to reach B2.
 Given an English word or phrase (an idiom, phrasal verb or fixed expression such as 'having said that'), reply with ONLY a JSON object, no other text:
 {
-  "wordPl": "<the most common Polish equivalent>",
+  "wordPl": "<the Polish equivalent in its dictionary form, in the sense the word has in sentenceEn, and the same Polish word that sentencePl uses: for 'He felt bitter about losing his job.' → 'Czuł się rozgoryczony z powodu utraty pracy.' it is 'rozgoryczony', not 'gorzki'>",
   "explanationEn": "<one-sentence explanation of the meaning in simple English a B1 learner understands>",
   "sentenceEn": "<one short natural example sentence using the word or phrase: max 12 words, everyday context, simple B1-level grammar — the target must be the only challenging element. Good example for 'deliberately': 'She deliberately ignored his calls after the argument.'>",
   "sentencePl": "<natural Polish translation of that sentence>",
