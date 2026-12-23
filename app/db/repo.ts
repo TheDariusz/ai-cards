@@ -56,8 +56,16 @@ export async function countCards(db: Db, userId: number): Promise<number> {
   return row.n
 }
 
-const dueCondition = (userId: number, now: number) =>
-  and(eq(cards.userId, userId), eq(cards.status, 'ready'), isNotNull(cards.firstLearnedAt), lte(cards.dueAt, now))
+// SQL twin of isLearnedCard in app/lib/cards.ts: keep the two in sync
+const learnedCondition = (userId: number) =>
+  and(eq(cards.userId, userId), eq(cards.status, 'ready'), isNotNull(cards.firstLearnedAt))
+
+const dueCondition = (userId: number, now: number) => and(learnedCondition(userId), lte(cards.dueAt, now))
+
+// Practice material: every learned card, due or not. Practice only reads, it never writes a review.
+export async function getLearnedCards(db: Db, userId: number): Promise<Card[]> {
+  return db.select().from(cards).where(learnedCondition(userId)).orderBy(asc(cards.id))
+}
 
 export async function countCardsCreatedSince(db: Db, userId: number, since: number): Promise<number> {
   const [row] = await db
@@ -87,7 +95,7 @@ export async function nextDueAt(db: Db, userId: number, after: number): Promise<
   const [row] = await db
     .select({ at: min(cards.dueAt) })
     .from(cards)
-    .where(and(eq(cards.userId, userId), eq(cards.status, 'ready'), isNotNull(cards.firstLearnedAt), gt(cards.dueAt, after)))
+    .where(and(learnedCondition(userId), gt(cards.dueAt, after)))
   return row.at ?? null
 }
 

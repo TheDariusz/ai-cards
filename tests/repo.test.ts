@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { testDb } from './helpers/db'
 import { eq } from 'drizzle-orm'
-import { insertPendingCard, getDueCards, countDue, getCard, listCards, markReady, markFailed, markPending, applyReview, completedDays, updateCardContent, deleteCard, getNewCards, completeFirstLearning, countReviewsOn, countCards, getSetting, setSetting, isDayDone, countNew, nextDueAt, setAudioKey, listReviewLog, findOrCreateUser, getUserLocale, setUserLocale, type Db } from '../app/db/repo'
-import { isNewCard } from '../app/lib/cards'
+import { insertPendingCard, getDueCards, getLearnedCards, countDue, getCard, listCards, markReady, markFailed, markPending, applyReview, completedDays, updateCardContent, deleteCard, getNewCards, completeFirstLearning, countReviewsOn, countCards, getSetting, setSetting, isDayDone, countNew, nextDueAt, setAudioKey, listReviewLog, findOrCreateUser, getUserLocale, setUserLocale, type Db } from '../app/db/repo'
+import { isLearnedCard, isNewCard } from '../app/lib/cards'
 import { cards, reviewLog, dayLog, users, OWNER_USER_ID as U } from '../app/db/schema'
 import { dayKey } from '../app/lib/streak'
 import { newCardSrs } from '../app/lib/srs'
@@ -336,5 +336,23 @@ describe('user locale', () => {
     await setUserLocale(db, id, 'en')
     expect(await getUserLocale(db, id)).toBe('en')
     expect(await getUserLocale(db, 9999)).toBe('pl')
+  })
+})
+
+describe('getLearnedCards', () => {
+  it('returns every learned card, due or not, and only for its owner', async () => {
+    const db = testDb()
+    const [other] = await db.insert(users).values({ email: 'other@example.com', createdAt: NOW }).returning()
+    const learned = await insertPendingCard(db, U, 'reluctant', NOW)
+    await markReady(db, learned, CONTENT, null)
+    await seedLearned(db, learned, NOW) // due tomorrow
+    const fresh = await insertPendingCard(db, U, 'eager', NOW)
+    await markReady(db, fresh, CONTENT, null)
+    await insertPendingCard(db, U, 'pending', NOW)
+    expect(await getDueCards(db, U, NOW)).toHaveLength(0)
+    const found = await getLearnedCards(db, U)
+    expect(found.map((c) => c.id)).toEqual([learned])
+    expect((await listCards(db, U)).filter(isLearnedCard).map((c) => c.id)).toEqual([learned])
+    expect(await getLearnedCards(db, other.id)).toEqual([])
   })
 })

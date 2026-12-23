@@ -1,13 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useT } from '../lib/i18n'
 import { Icon } from './icons'
 
 // The closing moment of Learn and Review: what was achieved, the streak once today counts, and the way back.
-export function TaskFinish({ title, line, streak }: {
+export function TaskFinish({ title, line, streak, children }: {
   title: string
   line: string | null
   streak: number | null
+  children?: ReactNode // a secondary action under the way back
 }) {
   const t = useT()
   const navigate = useNavigate()
@@ -36,6 +37,7 @@ export function TaskFinish({ title, line, streak }: {
         </p>
       )}
       <Link to="/" className="finish-action">{t.common.backToToday}</Link>
+      {children}
     </section>
   )
 }

@@ -48,6 +48,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .danger-button { background: var(--bad); color: var(--on-accent); }
 /* A secondary action that still reads as a button: tinted, accent text. */
 .soft-button { background: var(--accent-soft); color: var(--accent); }
+/* The same for a link that starts something (practice), sized to its label. */
+.soft-link { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); font-weight: 600; text-decoration: none; }
 
 /* Audio player (app/ui/audio-player.tsx): our own controls over a hidden <audio>, so it matches the app in every browser. */
 .audio-player { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 16px 6px 6px; border-radius: 99px; background: var(--accent-soft); }
@@ -158,6 +160,8 @@ form > input:not([type="hidden"]) + button, form > textarea + button { margin-to
 .today-card { display: grid; gap: 12px; border-radius: 22px; padding: 18px; }
 .today-card > div { display: grid; gap: 4px; }
 .today-card h2 { font-size: 1.2rem; line-height: 1.2; letter-spacing: -0.01em; }
+.today-card .soft-link { margin-top: 8px; }
+.today-card[data-state="done"] .soft-link { background: var(--surface); }
 .today-card > svg.icon { width: 28px; height: 28px; stroke-width: 2.4; color: var(--ok); }
 .today-count { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .today-action { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px; border-radius: 13px; background: var(--on-accent); color: var(--accent); font-weight: 600; text-decoration: none; }
@@ -294,6 +298,7 @@ button.setting-link:disabled { opacity: 0.6; }
 .cards-page { display: grid; gap: 12px; overflow-wrap: anywhere; }
 .cards-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .cards-head h1 { margin: 0; }
+.cards-head .soft-link { margin-left: auto; }
 .cards-empty { display: grid; gap: 4px; }
 .cards-empty p { margin: 0; }
 .cards-empty-link { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
@@ -327,6 +332,7 @@ button.setting-link:disabled { opacity: 0.6; }
 .task-finish-streak { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-weight: 600; }
 .task-finish-streak span { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); border-radius: 99px; padding: 5px 12px; font-variant-numeric: tabular-nums; }
 .finish-action { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 360px; min-height: 48px; margin-top: 14px; padding: 0 22px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.task-finish > .soft-link, .task-finish > .soft-button { justify-self: center; width: 100%; max-width: 360px; min-height: 48px; border-radius: 14px; }
 .bottom-actions > .primary-wide, .bottom-actions .grades button { min-height: 48px; }
 .bottom-actions > .section-label { margin: 0 0 6px; }
 

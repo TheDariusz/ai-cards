@@ -14,6 +14,7 @@ export default [
   route('cards/:id', 'routes/card-detail.tsx'),
   route('review', 'routes/review.tsx'),
   route('review/check', 'routes/review-check.ts'),
+  route('practice', 'routes/practice.tsx'),
   route('learn', 'routes/learn.tsx'),
   route('audio/:id', 'routes/audio.ts'),
   route('export/:format', 'routes/export.ts'),
