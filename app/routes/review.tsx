@@ -1,21 +1,16 @@
-import { useFetcher, useSearchParams } from 'react-router'
-import { useEffect, useState } from 'react'
+import { Link, useFetcher, useSearchParams } from 'react-router'
+import { useEffect } from 'react'
 import type { Route } from './+types/review'
 import { requireAuth } from '../lib/session'
 import { createDb, getDueCards, applyReview, countReviewsOn, completedDays } from '../db/repo'
-import { diffAnswer, type DiffResult, type HeadwordStatus } from '../lib/diff'
-import { headwordInAnswer, sameAnswer, suggestGrade } from '../lib/evaluate'
-import { highlightHeadword, polishHeadword } from '../lib/headword'
 import type { Grade } from '../lib/srs'
 import { dayKey } from '../lib/streak'
 import { finishSummary } from '../lib/today'
-import type { CheckResult } from './review-check'
-import { MAX_TEXT_CHARS } from '../lib/limits'
 import { useT } from '../lib/i18n'
 import { ProgressBar } from '../ui/progress-bar'
 import { TaskHead } from '../ui/task-head'
 import { TaskFinish } from '../ui/task-finish'
-import { AudioPlayer } from '../ui/audio-player'
+import { FlipCard, ModeSwitch, WriteCard } from '../ui/study-card'
 
 const KEY_TO_GRADE: Record<string, 'again' | 'good' | 'easy'> = { '1': 'again', '2': 'good', '3': 'easy' }
 
@@ -55,22 +50,6 @@ export async function action({ request, context }: Route.ActionArgs) {
     context.log.error('review submission failed', { user_id: userId, card_id: cardId }, err)
     return { ok: false as const }
   }
-}
-
-function Sentence({ text, headword, lang, bold }: {
-  text: string | null
-  headword: string | null
-  lang: string
-  bold?: boolean
-}) {
-  if (!text) return null
-  return (
-    <p lang={lang} className={bold ? 'study answer' : 'study'}>
-      {highlightHeadword(text, headword).map((s, i) =>
-        s.head ? <b className="head" key={i}>{s.text}</b> : <span key={i}>{s.text}</span>,
-      )}
-    </p>
-  )
 }
 
 // useFetcher (not a navigating Form) so a network failure keeps the revealed card
@@ -118,164 +97,6 @@ function GradeButtons({ cardId, mode, typed, suggested }: { cardId: number; mode
   )
 }
 
-function FlipCard({ card }: { card: Route.ComponentProps['loaderData']['due'][number] }) {
-  const t = useT().review
-  const [revealed, setRevealed] = useState(false)
-  useEffect(() => {
-    if (revealed) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== ' ' && e.key !== 'Enter') return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      const el = e.target
-      if (el instanceof HTMLElement && ['BUTTON', 'A', 'INPUT', 'TEXTAREA'].includes(el.tagName)) return
-      e.preventDefault() // Space must not scroll the page
-      setRevealed(true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [revealed])
-
-  return (
-    <>
-      <div className="task-prompt">
-        <p className="section-label">{t.promptFlip}</p>
-        <Sentence text={card.sentencePl} headword={polishHeadword(card)} lang="pl" />
-      </div>
-      {!revealed ? (
-        <div className="bottom-actions">
-          <button className="primary-wide" onClick={() => setRevealed(true)}>{t.showAnswer}</button>
-        </div>
-      ) : (
-        <>
-          <div className="surface-card">
-            <p className="section-label">{t.answer}</p>
-            <Sentence text={card.sentenceEn} headword={card.word} lang="en" bold />
-            <p className="muted">{card.word} = {card.wordPl} · {card.explanationEn}</p>
-            {card.audioKey && <AudioPlayer autoPlay cardId={card.id} audioKey={card.audioKey} />}
-          </div>
-          <div className="bottom-actions">
-            <GradeButtons cardId={card.id} mode="flip" />
-          </div>
-        </>
-      )}
-    </>
-  )
-}
-
-function WriteCard({ card }: { card: Route.ComponentProps['loaderData']['due'][number] }) {
-  const t = useT().review
-  const [typed, setTyped] = useState('')
-  // Computed on Check: instant, and the fallback when AI feedback is unavailable
-  const [local, setLocal] = useState<{ diff: DiffResult; headword: HeadwordStatus } | null>(null)
-  const [checked, setChecked] = useState<CheckResult | null>(null)
-  const done = local !== null && checked !== null
-
-  const check = async () => {
-    if (!typed.trim() || local) return
-    setLocal({
-      diff: diffAnswer(card.sentenceEn ?? '', typed, card.word),
-      headword: headwordInAnswer(typed, card.word),
-    })
-    const body = new FormData()
-    body.set('cardId', String(card.id))
-    body.set('typed', typed)
-    try {
-      const res = await fetch('/review/check', { method: 'POST', body })
-      setChecked(res.ok ? ((await res.json()) as CheckResult) : { ok: false })
-    } catch {
-      setChecked({ ok: false }) // offline / dropped connection → local diff
-    }
-  }
-
-  const evaluation = checked?.ok ? checked.evaluation : null
-  const suggested: Grade | null = !local
-    ? null
-    : evaluation
-      ? suggestGrade(evaluation.verdict, local.headword)
-      : local.headword === 'missing' ? 'again' : local.diff.suggestedGrade
-
-  return (
-    <>
-      <div className="task-prompt">
-        <p className="section-label">{t.promptWrite}</p>
-        <Sentence text={card.sentencePl} headword={polishHeadword(card)} lang="pl" />
-      </div>
-      {!local ? (
-        <form className="write-form" onSubmit={(e) => { e.preventDefault(); check() }}>
-          <textarea
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                check()
-              }
-            }}
-            placeholder={t.writePlaceholder}
-            aria-label={t.yourAnswer}
-            maxLength={MAX_TEXT_CHARS}
-            autoFocus
-            rows={3}
-          />
-          <div className="bottom-actions">
-            <button type="submit" className="primary-wide" disabled={!typed.trim()}>{t.check}</button>
-          </div>
-        </form>
-      ) : !done ? (
-        <div className="surface-card">
-          <p className="section-label">{t.yourAnswer}</p>
-          <p lang="en" className="study typed-answer">{typed}</p>
-          <p className="muted">{t.checking}</p>
-        </div>
-      ) : (
-        <>
-          <div className="surface-card">
-            <p className="section-label">{t.yourAnswer}</p>
-            {evaluation ? (
-              <p lang="en" className="study typed-answer">{typed}</p>
-            ) : (
-              <p className="study typed-answer">
-                {local.diff.tokens.map((t, i) => (
-                  <span key={i} className={`diff-${t.kind}${t.head ? ' diff-head' : ''}`}>{t.text} </span>
-                ))}
-              </p>
-            )}
-          </div>
-          {evaluation && (
-            <div className={evaluation.verdict === 'wrong' ? 'verdict-block verdict-block-wrong' : 'verdict-block surface-card'}>
-              <p lang="pl" className={`verdict verdict-${evaluation.verdict}`}>{evaluation.summaryPl}</p>
-              {!sameAnswer(evaluation.corrected, typed) && (
-                <Sentence text={evaluation.corrected} headword={card.word} lang="en" />
-              )}
-              {evaluation.notesPl.length > 0 && (
-                <ul lang="pl" className="feedback-notes">
-                  {evaluation.notesPl.map((note, i) => <li key={i}>{note}</li>)}
-                </ul>
-              )}
-            </div>
-          )}
-          <div className="surface-card">
-            <p className="section-label">{evaluation ? t.alternative : t.answer}</p>
-            <Sentence text={card.sentenceEn} headword={card.word} lang="en" bold />
-            {!evaluation && (
-              <p className="muted">
-                {`${Math.round(local.diff.score * 100)}%`} · {checked && !checked.ok && checked.reason === 'no-credits' ? t.aiNoCredits : t.aiUnavailable}
-              </p>
-            )}
-            {local.headword === 'missing' && <p className="error">{t.headwordMissing} <b>{card.word}</b></p>}
-            {local.headword === 'typo' && <p className="muted">{t.headwordTypo}</p>}
-            {card.audioKey && <AudioPlayer autoPlay cardId={card.id} audioKey={card.audioKey} />}
-          </div>
-          <div className="bottom-actions">
-            {suggested && <p className="section-label">{t.suggested} {t.grades[suggested].toLowerCase()}</p>}
-            <GradeButtons cardId={card.id} mode="write" typed={typed} suggested={suggested ?? undefined} />
-          </div>
-        </>
-      )}
-    </>
-  )
-}
-
 export default function Review({ loaderData }: Route.ComponentProps) {
   const tAll = useT()
   const t = tAll.review
@@ -288,7 +109,10 @@ export default function Review({ loaderData }: Route.ComponentProps) {
     return (
       <main className="page task-screen">
         <TaskHead to="/" label={t.close} icon="close"><h1>{t.title}</h1></TaskHead>
-        <TaskFinish title={t.allDone} line={done !== null ? tAll.home.doneReviewed(done) : null} streak={streak} />
+        <TaskFinish title={t.allDone} line={done !== null ? tAll.home.doneReviewed(done) : null} streak={streak}>
+          {/* reviews done today mean there are learned cards to practise */}
+          {done !== null && <Link to="/practice" className="soft-link">{tAll.practice.keepGoing}</Link>}
+        </TaskFinish>
       </main>
     )
   }
@@ -304,21 +128,15 @@ export default function Review({ loaderData }: Route.ComponentProps) {
         <ProgressBar value={doneToday} max={doneToday + left} label={t.progress} />
         <span className="muted">{t.left(left)}</span>
       </TaskHead>
-      <div className="segmented" role="group" aria-label={t.mode}>
-        {(['write', 'flip'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={mode === option}
-            onClick={() => { if (mode !== option) setParams({ mode: option }) }}
-          >
-            {option === 'flip' ? t.modeFlip : t.modeWrite}
-          </button>
-        ))}
-      </div>
+      <ModeSwitch mode={mode} onChange={(option) => setParams({ mode: option })} />
       {mode === 'flip'
-        ? <FlipCard key={card.id} card={card} />
-        : <WriteCard key={card.id} card={card} />}
+        ? <FlipCard key={card.id} card={card} actions={<GradeButtons cardId={card.id} mode="flip" />} />
+        : <WriteCard key={card.id} card={card} actions={(typed, suggested) => (
+            <>
+              {suggested && <p className="section-label">{t.suggested} {t.grades[suggested].toLowerCase()}</p>}
+              <GradeButtons cardId={card.id} mode="write" typed={typed} suggested={suggested ?? undefined} />
+            </>
+          )} />}
     </main>
   )
 }

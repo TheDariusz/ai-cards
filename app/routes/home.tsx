@@ -10,7 +10,7 @@ import { canAddCard, dailyCardLimit } from '../lib/quota'
 import { MAX_WORD_CHARS } from '../lib/limits'
 import { hasCredits, starterMicros, toCredits, usageRecorder } from '../lib/credits'
 import { parseLocale } from '../lib/locale'
-import { cardStatus, countLearnedOn, isNewCard } from '../lib/cards'
+import { cardStatus, countLearnedOn, isLearnedCard, isNewCard } from '../lib/cards'
 import { dict, useT } from '../lib/i18n'
 import { computeStreak, dayKey, dayStatus, weekDays } from '../lib/streak'
 import { doneLine, formatDayLine, reviewMinutes, todayState, type TodayState } from '../lib/today'
@@ -60,6 +60,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     failed: cardsWith('failed'),
     reviewedToday,
     learnedToday: countLearnedOn(all, today),
+    canPractice: all.some(isLearnedCard),
     nextDueLine: next === null ? null : formatDayLine(dayKey(next), locale),
     // a card reviewed late yesterday can come due again later today
     nextDueToday: next !== null && dayKey(next) === today,
@@ -185,6 +186,8 @@ function UserHome({ loaderData, actionData }: { loaderData: UserHome; actionData
       <div className="today-cols">
         <div className="today-main">
           <TodayCard data={loaderData} actionData={actionData} outOfCredits={outOfCredits} />
+          {/* nothing is due here either; outside the card, so learning stays its one action */}
+          {state === 'learn' && loaderData.canPractice && <Link to="/practice" className="soft-link">{t.practice.start}</Link>}
           {state === 'first-run' && <FirstSteps starterCredits={isOwner || outOfCredits ? null : credits.granted} />}
         </div>
         {state !== 'first-run' && (
@@ -220,8 +223,9 @@ function UserHome({ loaderData, actionData }: { loaderData: UserHome; actionData
 
 // The one primary card; its content follows `state` (see todayState).
 function TodayCard({ data, actionData, outOfCredits }: { data: UserHome; actionData: ActionData; outOfCredits: boolean }) {
-  const { state, due, minutes, newCards, pending, failed, reviewedToday, learnedToday, nextDueLine, nextDueToday } = data
+  const { state, due, minutes, newCards, pending, failed, reviewedToday, learnedToday, canPractice, nextDueLine, nextDueToday } = data
   const t = useT()
+  const practice = canPractice && <Link to="/practice" className="soft-link">{t.practice.start}</Link>
 
   switch (state) {
     case 'first-run':
@@ -287,6 +291,7 @@ function TodayCard({ data, actionData, outOfCredits }: { data: UserHome; actionD
           <div>
             <h2>{t.home.doneTitle}</h2>
             {line && <p>{line.kind === 'reviewed' ? t.home.doneReviewed(line.n) : t.home.doneLearned(line.n)}</p>}
+            {practice}
           </div>
         </section>
       )
@@ -298,6 +303,7 @@ function TodayCard({ data, actionData, outOfCredits }: { data: UserHome; actionD
           {nextDueToday
             ? <p className="muted">{t.home.nothingLaterToday}</p>
             : nextDueLine && <p className="muted">{t.home.nothingNext(nextDueLine)}</p>}
+          {practice}
         </section>
       )
   }

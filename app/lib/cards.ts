@@ -12,6 +12,10 @@ export const isStuck = (c: { status: string; createdAt: number }, now: number) =
 export const isNewCard = (card: Pick<Card, 'status' | 'firstLearnedAt' | 'decodeParts'>): boolean =>
   card.status === 'ready' && card.firstLearnedAt === null && card.decodeParts !== null
 
+// In-memory twin of learnedCondition in app/db/repo.ts: past first learning, so it can be reviewed and practised
+export const isLearnedCard = (card: Pick<Card, 'status' | 'firstLearnedAt'>): boolean =>
+  card.status === 'ready' && card.firstLearnedAt !== null
+
 export type CardStatus = 'pending' | 'failed' | 'new' | 'ready'
 
 // What the user sees: a stuck card counts as failed, a ready card not yet learned is new.
