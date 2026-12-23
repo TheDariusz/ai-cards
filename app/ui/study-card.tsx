@@ -55,7 +55,8 @@ export function FlipCard({ card, actions }: { card: StudyCard; actions: ReactNod
     if (revealed) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.key !== 'Enter') return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      // a held-down Enter that answered the previous card must not reveal this one
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
       const el = e.target
       if (el instanceof HTMLElement && ['BUTTON', 'A', 'INPUT', 'TEXTAREA'].includes(el.tagName)) return
       e.preventDefault() // Space must not scroll the page

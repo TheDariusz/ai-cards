@@ -186,6 +186,8 @@ function UserHome({ loaderData, actionData }: { loaderData: UserHome; actionData
       <div className="today-cols">
         <div className="today-main">
           <TodayCard data={loaderData} actionData={actionData} outOfCredits={outOfCredits} />
+          {/* nothing is due here either; outside the card, so learning stays its one action */}
+          {state === 'learn' && loaderData.canPractice && <Link to="/practice" className="soft-link">{t.practice.start}</Link>}
           {state === 'first-run' && <FirstSteps starterCredits={isOwner || outOfCredits ? null : credits.granted} />}
         </div>
         {state !== 'first-run' && (
