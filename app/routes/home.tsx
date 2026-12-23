@@ -202,7 +202,13 @@ function UserHome({ loaderData, actionData }: { loaderData: UserHome; actionData
               </section>
             )}
             <section className="week-card">
-              <h2>{t.home.weekLabel}</h2>
+              <div className="week-card-head">
+                <h2>{t.home.weekLabel}</h2>
+                {/* wide screens only, where it replaces the chip in the header */}
+                {streak > 0 && (
+                  <Link to="/streak" className="week-streak"><Icon name="flame" />{streak} {t.streak.inARow(streak)}</Link>
+                )}
+              </div>
               <Link to="/streak" className="week" aria-label={weekLabel}>
                 {week.map(({ day, status }, i) => (
                   <span key={day} className={status}>
