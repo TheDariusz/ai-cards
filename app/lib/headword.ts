@@ -204,3 +204,27 @@ export function headwordPairIndices(pairs: string[], headword: string | null | u
   const inOnePair = (occ: number[]) => occ.every((i) => owner[i] === owner[occ[0]])
   return new Set(findHeadwordIndices(tokens, headword, inOnePair).map((occ) => owner[occ[0]]))
 }
+
+// The Polish to highlight in a card's Polish sentence. `wordPl` is a dictionary gloss, and the
+// sentence may use the word in another sense ("bitter" = "gorzki", yet "He felt bitter" =
+// "Czuł się rozgoryczony"). No rule on spelling links those two, but the decode does: the pair
+// holding the English word carries its Polish in this very sentence. Only a fallback, because
+// the decode is literal and the natural sentence may word it differently. A comma inside a
+// decode is punctuation ("pomimo tego, że"), not the separator of alternatives it is in a gloss.
+// A decode of one or two letters ("about" → "o") is skipped: it would claim "od", or every "o".
+export function polishHeadword(card: {
+  word: string
+  wordPl: string | null
+  sentencePl: string | null
+  decodeParts: { en: string; pl: string }[] | null
+}): string | null {
+  const { word, wordPl, decodeParts } = card
+  const tokens = normalize(card.sentencePl ?? '')
+  if (!decodeParts || findHeadwordIndices(tokens, wordPl).length > 0) return wordPl
+  const held = headwordPairIndices(decodeParts.map((part) => part.en), word)
+  const decoded = decodeParts
+    .filter((part, i) => held.has(i) && normalize(part.pl).some((token) => token.length > 2))
+    .map((part) => part.pl.replace(/,/g, ' '))
+    .join(' / ')
+  return decoded || wordPl
+}

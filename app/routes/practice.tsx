@@ -15,8 +15,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env
   const userId = await requireAuth(request, env)
   const learned = await getLearnedCards(createDb(env.DB), userId)
-  const deck: StudyCard[] = learned.map(({ id, word, wordPl, explanationEn, sentenceEn, sentencePl, audioKey }) =>
-    ({ id, word, wordPl, explanationEn, sentenceEn, sentencePl, audioKey }))
+  const deck: StudyCard[] = learned.map(({ id, word, wordPl, explanationEn, sentenceEn, sentencePl, decodeParts, audioKey }) =>
+    ({ id, word, wordPl, explanationEn, sentenceEn, sentencePl, decodeParts, audioKey }))
   return { deck: shuffle(deck) }
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { findHeadwordIndices, headwordPairIndices, highlightHeadword, tokenMatchesHeadword } from '../app/lib/headword'
+import { findHeadwordIndices, headwordPairIndices, highlightHeadword, polishHeadword, tokenMatchesHeadword } from '../app/lib/headword'
 
 describe('tokenMatchesHeadword', () => {
   it('matches identical words', () => {
@@ -231,5 +231,53 @@ describe('headwordPairIndices', () => {
 
   it('marks nothing without a headword', () => {
     expect([...headwordPairIndices(pairs, null)]).toEqual([])
+  })
+})
+
+describe('polishHeadword', () => {
+  const bitter = {
+    word: 'bitter',
+    wordPl: 'gorzki',
+    sentencePl: 'Czuł się rozgoryczony z powodu utraty pracy.',
+    decodeParts: [
+      { en: 'He', pl: 'On' }, { en: 'felt', pl: 'czuł się' }, { en: 'bitter', pl: 'rozgoryczony' },
+      { en: 'about', pl: 'o' }, { en: 'losing', pl: 'utracie' }, { en: 'his', pl: 'jego' }, { en: 'job.', pl: 'pracy.' },
+    ],
+  }
+  const heads = (card: Parameters<typeof polishHeadword>[0]) =>
+    highlightHeadword(card.sentencePl ?? '', polishHeadword(card)).filter((s) => s.head).map((s) => s.text)
+
+  it('takes the Polish from the decode when the gloss is another sense of the word', () => {
+    expect(heads(bitter)).toEqual(['rozgoryczony'])
+  })
+
+  it('keeps the gloss when the sentence uses it', () => {
+    expect(polishHeadword({ ...bitter, sentencePl: 'Ta kawa jest gorzka.' })).toBe('gorzki')
+  })
+
+  it('highlights nothing when neither the gloss nor the decode is in the sentence', () => {
+    expect(heads({ ...bitter, sentencePl: 'Miał żal o utratę pracy.' })).toEqual([])
+  })
+
+  it('matches a decoded phrase with a comma as a whole, never by one of its halves', () => {
+    const evenThough = {
+      word: 'even though',
+      wordPl: 'choć',
+      sentencePl: 'Poszedł, chociaż wiedział, że to trudne.',
+      decodeParts: [{ en: 'He', pl: 'On' }, { en: 'went', pl: 'poszedł' }, { en: 'even though', pl: 'pomimo tego, że' }],
+    }
+    expect(heads(evenThough)).toEqual([])
+    expect(heads({ ...evenThough, sentencePl: 'Poszedł pomimo tego, że padało.' })).toEqual(['pomimo tego, że'])
+  })
+
+  it('ignores a decode too short to tell its word from others', () => {
+    const about = { word: 'about', wordPl: 'około', decodeParts: [{ en: 'worried', pl: 'martwi się' }, { en: 'about', pl: 'o' }] }
+    expect(heads({ ...about, sentencePl: 'Martwi się tym od rana.' })).toEqual([])
+    expect(heads({ ...about, sentencePl: 'Martwi się o egzamin o ósmej.' })).toEqual([])
+  })
+
+  it('keeps the gloss without a decode, or when the decode does not hold the word', () => {
+    expect(polishHeadword({ ...bitter, decodeParts: null })).toBe('gorzki')
+    expect(polishHeadword({ ...bitter, decodeParts: [{ en: 'He', pl: 'On' }] })).toBe('gorzki')
   })
 })

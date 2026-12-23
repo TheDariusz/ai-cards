@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Card } from '../db/schema'
 import { diffAnswer, type DiffResult, type HeadwordStatus } from '../lib/diff'
 import { headwordInAnswer, sameAnswer, suggestGrade } from '../lib/evaluate'
-import { highlightHeadword } from '../lib/headword'
+import { highlightHeadword, polishHeadword } from '../lib/headword'
 import { useT } from '../lib/i18n'
 import { MAX_TEXT_CHARS } from '../lib/limits'
 import type { Grade } from '../lib/srs'
@@ -11,7 +11,7 @@ import { AudioPlayer } from './audio-player'
 
 // One card to answer, flipped or written. Shared by Review and Practice, which differ only
 // in what follows the answer: the caller passes that as `actions`.
-export type StudyCard = Pick<Card, 'id' | 'word' | 'wordPl' | 'explanationEn' | 'sentenceEn' | 'sentencePl' | 'audioKey'>
+export type StudyCard = Pick<Card, 'id' | 'word' | 'wordPl' | 'explanationEn' | 'sentenceEn' | 'sentencePl' | 'decodeParts' | 'audioKey'>
 export type StudyMode = 'write' | 'flip'
 
 export function ModeSwitch({ mode, onChange }: { mode: StudyMode; onChange: (mode: StudyMode) => void }) {
@@ -70,7 +70,7 @@ export function FlipCard({ card, actions }: { card: StudyCard; actions: ReactNod
     <>
       <div className="task-prompt">
         <p className="section-label">{t.promptFlip}</p>
-        <Sentence text={card.sentencePl} headword={card.wordPl} lang="pl" />
+        <Sentence text={card.sentencePl} headword={polishHeadword(card)} lang="pl" />
       </div>
       {!revealed ? (
         <div className="bottom-actions">
@@ -129,7 +129,7 @@ export function WriteCard({ card, actions }: { card: StudyCard; actions: (typed:
     <>
       <div className="task-prompt">
         <p className="section-label">{t.promptWrite}</p>
-        <Sentence text={card.sentencePl} headword={card.wordPl} lang="pl" />
+        <Sentence text={card.sentencePl} headword={polishHeadword(card)} lang="pl" />
       </div>
       {!local ? (
         <form className="write-form" onSubmit={(e) => { e.preventDefault(); check() }}>
